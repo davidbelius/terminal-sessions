@@ -3,8 +3,12 @@
 > **Fork status:** This branch is a vibe-coded simplification of Terminal
 > Sessions. It is experimental, AI-assisted work that delegates tab, layout,
 > name, and process restoration to VS Code while retaining tmux wiring and
-> selected session-management features. It is not an upstream Terminal
-> Sessions release.
+> selected session-management features. The simplification depends on fixing
+> the apparent VS Code terminal-restoration bugs documented by this project.
+> It also deliberately skips terminal-process resumability after a machine
+> reboot or WSL shutdown; after such an event, VS Code may recreate the tab,
+> but the previous tmux process is not restored. It is not an upstream
+> Terminal Sessions release.
 
 [![VS Code Marketplace](https://img.shields.io/badge/VS_Code_Marketplace-install-0098FF?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=visul.terminal-sessions)
 [![Open VSX](https://img.shields.io/open-vsx/v/visul/terminal-sessions?label=Open%20VSX&color=c160ef)](https://open-vsx.org/extension/visul/terminal-sessions)

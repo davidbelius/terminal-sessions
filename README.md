@@ -1,5 +1,11 @@
 # Terminal Sessions
 
+> **Fork status:** This branch is a vibe-coded simplification of Terminal
+> Sessions. It is experimental, AI-assisted work that delegates tab, layout,
+> name, and process restoration to VS Code while retaining tmux wiring and
+> selected session-management features. It is not an upstream Terminal
+> Sessions release.
+
 [![VS Code Marketplace](https://img.shields.io/badge/VS_Code_Marketplace-install-0098FF?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=visul.terminal-sessions)
 [![Open VSX](https://img.shields.io/open-vsx/v/visul/terminal-sessions?label=Open%20VSX&color=c160ef)](https://open-vsx.org/extension/visul/terminal-sessions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)

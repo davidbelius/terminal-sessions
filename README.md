@@ -9,6 +9,8 @@
 > reboot or WSL shutdown; after such an event, VS Code may recreate the tab,
 > but the previous tmux process is not restored. It is not an upstream
 > Terminal Sessions release.
+> See [the apparent VS Code bug report](VSCODE_TERMINAL_RESTORATION_BUGS.md)
+> and [the related GitHub-issue comparisons](VSCODE_GITHUB_ISSUE_COMPARISONS.md).
 
 [![VS Code Marketplace](https://img.shields.io/badge/VS_Code_Marketplace-install-0098FF?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=visul.terminal-sessions)
 [![Open VSX](https://img.shields.io/open-vsx/v/visul/terminal-sessions?label=Open%20VSX&color=c160ef)](https://open-vsx.org/extension/visul/terminal-sessions)

@@ -59,7 +59,7 @@ Three moving pieces, each independent, composed to give you a persistent and obs
 | Restart Session command | killed | killed | killed | kept (auto-resumed) |
 | Kill Session | killed | killed | killed | kept — entry moves to the **Killed Sessions** graveyard; *Restore Session* brings it back |
 | Kill & Delete Data | killed | killed | killed | **deleted forever** — transcripts, sidecar files, todos, and scratchpads are removed from disk; conversations still used by other sessions are kept |
-| Machine reboot | killed | killed | killed | kept (recreate from index) |
+| Machine reboot / `wsl --shutdown` | recreated only if VS Code revives its native tab | new shell | not auto-resumed | kept |
 
 ## Features
 
@@ -67,9 +67,10 @@ Three moving pieces, each independent, composed to give you a persistent and obs
 - **Persistent sessions** across full editor quit/restart via tmux
 - **Workspace-scoped naming** — each project gets its own namespace (8-char path hash), no cross-project collisions
 - **Git-worktree aware** — different paths = different hashes, so worktrees automatically get separate sessions
-- **Auto-resume toast** on workspace open — "Found N sessions from last time — [Resume All / Pick... / Ignore]"
-- **Configurable auto-restore** — `auto` resumes all, `ask` prompts, `off` disables
-- **Max age filter** — skip auto-restore for sessions older than N hours (default 72h)
+- **Native-first restoration** — VS Code restores existing tabs/layout; the extension waits and adopts them without replacement
+- **Detached-session prompt** — only live tmux sessions with no corresponding native tab are offered via Attach All / Pick / Ignore
+- **Configurable detached attachment** — `auto`, `ask`, or `off`
+- **Max age filter** — skip detached attachment for sessions older than N hours (default 72h)
 - **Safe tab close** — closing a terminal tab detaches; session keeps running in the background
 - **Explicit kill** via command palette, right-click on sidebar item, or "Kill all for this workspace"
 - **Kill & Delete Data…** — right-click a session to kill it AND permanently delete its conversations' on-disk data across every agent (Claude/Codex/Antigravity/Grok): transcripts, Claude sidecar dirs (subagents/tool-results/workflows), todos files, and per-session scratchpads under `/tmp/claude-*`. A modal confirmation shows exactly what's about to go (conversation count, file count, size on disk). Safety first: conversations still used by other sessions — live in another pane, or recorded as another session's resume history — are skipped and kept; every path is validated (strict UUID-named artifacts inside your home or the claude tmp dir only) and re-checked at delete time; symlinks are never followed. The session skips the graveyard — regular Kill stays reversible, this one doesn't
@@ -142,7 +143,7 @@ Two extra link detectors on top of VS Code's built-in one. Both read the **rende
 - **Filter modes** — show `all`, only `running`, or only `stopped` sessions via the `$(filter)` icon in the title bar (`terminalSessions.sidebarFilterMode`)
 - **Stop / Start a session** — pause a session (kills the tmux session but keeps the row, with its label, icon, color, and agent history) and start it again later, instead of killing it outright. Stopped rows get an inline `$(play)`
 - **Groups & master groups** — organize sessions under named groups, and groups under master groups, via right-click `New Group…` / `New Master Group…` / `Move to Group…`, with drag-and-drop and per-group rename/delete. Purely organizational; the underlying tmux sessions are untouched
-- **Re-attach All Ghost Terminals** — one click (`$(debug-restart)` in the title bar) revives the orange/disconnected tabs you get after a Cursor restart, in sidebar order
+- **Legacy ghost repair** — retained as an explicit, modal-confirmed fallback; it can replace tabs and lose native layout, so native-first startup never runs it automatically
 - **Reveal Session Folder** — right-click → open the session's working directory in the OS file manager (Finder/Explorer), or jump to its row from the terminal tab via `Reveal in Terminal Sessions View`
 - **Copy Last Conversation ID / Path** — right-click → put the most recent agent conversation's UUID, or the full path to its transcript `.jsonl`, on the clipboard (resolves through whichever agent the session is running, so it works for all four)
 
@@ -205,7 +206,7 @@ Two extra link detectors on top of VS Code's built-in one. Both read the **rende
 - **Native Linux** — uses `notify-send` with urgency `critical` for warnings (sticky until dismissed on most desktop environments); falls back to VS Code toast if libnotify is missing
 - **Sound picker** — 14 macOS built-in sounds (Glass, Ping, Hero, Pop, Sosumi, …). Separate settings for Stop (`notificationSound`) and Waiting (`notificationSoundWaiting`). Linux sound mapping is not implemented; sound is macOS-only
 - **Long-running command alerts** — notification when a command takes longer than a configurable threshold (default 30s)
-- **Post-reboot recovery** — "Recreate Sessions from Index" rebuilds your sessions after a reboot wiped the tmux server; optional `claude --resume <id>` hint toast so you can reattach Claude Code sessions by ID
+- **Native-first restart recovery** — VS Code restores terminal tabs and layout, then reruns the saved tmux profile. The extension adopts those tabs and never reconstructs missing sessions or injects AI resume commands at startup
 
 ### Making macOS notifications persistent
 
@@ -360,7 +361,6 @@ The extension runs on the workspace side (remote when connected over SSH, local 
 | `Terminal Sessions: Test Native Notification` | Fire a sample notification to check your OS setup |
 | `Terminal Sessions: Fix Claude Code Rendering in Shell` | Appends `CLAUDE_CODE_NO_FLICKER=1` and `CLAUDE_CODE_DISABLE_MOUSE_CLICKS=1` to your rc file (optional — the managed tmux.conf already bakes these in, so most users won't need this) |
 | `Terminal Sessions: Toggle Claude Waiting Alerts (Global)` | Flip the `notifyOnClaudeWaiting` setting |
-| `Terminal Sessions: Recreate Sessions from Index` | After a reboot, rebuild tmux sessions from the stored index |
 | Right-click on sidebar session → `Restart` | Kill + fresh shell; auto-resume the agent if detected |
 | Right-click on sidebar session → `View Conversation` | Render the session's transcript as Markdown (reads the `.jsonl` directly — works on stopped sessions too) |
 | Right-click on sidebar session → `Name Conversation...` | Give the session a friendly name (shown in the archive picker) |
@@ -405,8 +405,6 @@ The extension runs on the workspace side (remote when connected over SSH, local 
 | `terminalSessions.tmuxPath` | `""` | Absolute path to tmux binary. Empty = autodetect from PATH and common locations |
 | `terminalSessions.sessionPrefix` | `"ts"` | Prefix for session names, e.g. `ts-a3f2c71d-1` |
 | `terminalSessions.enabledAgents` | `[]` (auto-detect) | Which AI CLIs to track. Empty = Claude always on, Codex/Antigravity/Grok on when found on PATH. Accepts `claude`, `codex`, `agy`, `grok`. Override e.g. `["claude","codex"]` |
-| `terminalSessions.autoRestore` | `"ask"` | On workspace open: `auto`, `ask`, or `off` |
-| `terminalSessions.autoRestoreMaxAgeHours` | `72` | Skip auto-restore for sessions older than this |
 | `terminalSessions.pruneAfterDays` | `14` | Offer to prune sessions idle longer than this (`0` to disable) |
 | `terminalSessions.sidebarSortMode` | `"created"` | `custom`, `mru`, `created`, or `alphabetical` |
 | `terminalSessions.sidebarFilterMode` | `"all"` | Filter sidebar by state: `all`, `running`, or `stopped` |
@@ -433,7 +431,6 @@ The extension runs on the workspace side (remote when connected over SSH, local 
 | `terminalSessions.notifyOnClaudeWaiting` | `true` | Send a notification when Claude blocks for user permission |
 | `terminalSessions.waitingAlertStyle` | `"banner"` | `banner` (auto-dismiss) or `alert` (persistent modal dialog with Show button) |
 | `terminalSessions.claudeStopMinDurationSeconds` | `15` | Skip Stop notifications for turns shorter than this |
-| `terminalSessions.autoResumeClaude` | `false` | After recreating sessions post-reboot, auto-run `claude --resume` |
 | `terminalSessions.enableLongRunNotifications` | `true` | Notify when a command takes >N seconds |
 | `terminalSessions.longRunThresholdSeconds` | `30` | Threshold for long-run notifications |
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0
+
+- Delegate startup restoration and terminal placement exclusively to VS Code.
+- Remove startup settlement timers, detached-session prompts and every automatic
+  terminal creation/attachment path.
+- Keep tmux wiring in the contributed terminal profile used at original terminal
+  creation; detached sessions can still be opened through explicit user actions.
+- Remove the obsolete `autoRestore`, `restoreDetachedSessions`, and
+  `autoRestoreMaxAgeHours` settings.
+
 All notable changes to the Terminal Sessions extension.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the project uses semantic versioning once past 1.0.0.

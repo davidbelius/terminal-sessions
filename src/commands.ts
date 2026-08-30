@@ -11,7 +11,6 @@ import { SessionTreeItem, SubagentTreeItem, GroupTreeItem, WorkspaceTreeItem, Ki
 import { refreshSidebar, collapseAllSessions, revealSessionInSidebar, setSidebarTextFilter, getSidebarTextFilter } from './sidebar/tree-provider';
 import { SessionInfo } from './types';
 import { humanAge, sleep } from './util';
-import { maybeOfferRestore } from './restore';
 import { notify } from './notifications';
 import { ClaudeTracker } from './claude-tracker';
 import { ClaudeSearchIndex, SessionIndexEntry } from './claude-search';
@@ -251,7 +250,6 @@ export function registerCommands(
     vscode.commands.registerCommand(COMMAND.reloadTmuxConfig, () => cmdReloadTmuxConfig()),
     vscode.commands.registerCommand(COMMAND.setIcon, (item?: SessionTreeItem, selection?: vscode.TreeItem[]) => cmdSetIcon(index, item, selection)),
     vscode.commands.registerCommand(COMMAND.setColor, (item?: SessionTreeItem, selection?: vscode.TreeItem[]) => cmdSetColor(index, item, selection)),
-    vscode.commands.registerCommand(COMMAND.restoreFromIndex, () => cmdRestoreFromIndex(index, registry, claudeTracker)),
     vscode.commands.registerCommand(COMMAND.testNotification, () => cmdTestNotification()),
     vscode.commands.registerCommand(COMMAND.installClaudeHook, () => cmdInstallClaudeHook(claudeTracker)),
     vscode.commands.registerCommand(COMMAND.uninstallClaudeHook, () => cmdUninstallClaudeHook(registry)),
@@ -1766,15 +1764,6 @@ async function cmdTestNotification(): Promise<void> {
   });
 }
 
-async function cmdRestoreFromIndex(index: SessionIndex, registry: AgentRegistry, claudeTracker: ClaudeTracker): Promise<void> {
-  const result = await maybeOfferRestore(index, registry, claudeTracker);
-  if (!result.ran) {
-    vscode.window.showInformationMessage(
-      'Nothing to restore — either live sessions already exist, or the index has no entries for this workspace.',
-    );
-  }
-}
-
 // ── Terminal name helpers ────────────────────────────────────────────────
 
 function defaultTermName(wsLabel: string, tabId: number, label?: string): string {
@@ -1883,6 +1872,12 @@ async function cmdReattachAll(
   registry: AgentRegistry,
   claudeTracker: ClaudeTracker,
 ): Promise<void> {
+  const confirmation = await vscode.window.showWarningMessage(
+    'Legacy ghost repair replaces VS Code terminal tabs and can lose editor placement, tab order, and splits. Native-first restoration never runs this automatically.',
+    { modal: true },
+    'Replace Ghost Tabs',
+  );
+  if (confirmation !== 'Replace Ghost Tabs') return;
   const tmuxPath = await requireTmux();
   if (!tmuxPath) return;
   const cfg = getConfig();
@@ -3295,4 +3290,3 @@ async function cmdSetColor(index: SessionIndex, item?: SessionTreeItem, selectio
     `Color ${pick.colorId ? `set to "${pick.colorId}"` : 'cleared'}. Will apply on next attach/create.`,
   );
 }
-

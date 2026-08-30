@@ -93,12 +93,10 @@ Default: do nothing. The tmux client dies; server and session survive. User sees
 Configurable to `kill` (invokes `tmux kill-session`) or `ask` per close.
 
 ### Workspace open
-`maybePromptResume` (1.5s after activate):
-1. List tmux sessions matching current workspace hash
-2. Filter to detached + within `autoRestoreMaxAgeHours`
-3. If `autoRestore = auto` → open one terminal per session
-4. If `autoRestore = ask` → toast "Resume N?" with [Resume All / Pick / Ignore]
-5. If `autoRestore = off` → do nothing
+Terminal Sessions performs no startup restoration or reconciliation. VS Code
+restores the original terminal launch configuration and layout. Detached tmux
+sessions remain visible in the sidebar and are attached only when the user
+explicitly opens or starts one.
 
 ### Kill
 Explicit via:

@@ -4,10 +4,8 @@ import { registerPersistentProfile } from './profile-provider';
 import { registerCommands, syncActiveTerminalLockedContext, syncSpecialFolderContexts } from './commands';
 import { registerSidebar, refreshSidebar, revealSessionInSidebar } from './sidebar/tree-provider';
 import { StatusBar } from './status-bar';
-import { maybePromptResume } from './toast';
 import { TerminalTracker } from './terminal-tracker';
 import { registerLongRunNotifier } from './long-run-notifier';
-import { maybeOfferRestore } from './restore';
 import { ClaudeTracker } from './claude-tracker';
 import { AgentRegistry } from './agents/registry';
 import { ClaudeSearchIndex } from './claude-search';
@@ -147,17 +145,12 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   // template (missing DECSET 2026 passthrough / correct default-terminal).
   void maybeOfferConfUpgrade(ctx);
 
-  const resumeTimer = setTimeout(async () => {
-    try {
-      const result = await maybeOfferRestore(index, registry, claudeTracker);
-      if (!result.ran || (result.recreated === 0 && result.attached === 0)) {
-        await maybePromptResume(index);
-      }
-    } catch (e) {
-      console.error('[terminal-sessions] resume pipeline failed:', e);
-    }
-  }, 1500);
-  ctx.subscriptions.push({ dispose: () => clearTimeout(resumeTimer) });
+  // Restoration is deliberately absent here. The persistent terminal profile
+  // wires tmux into a terminal only when that terminal is first created. From
+  // then on VS Code owns process revival and every aspect of layout restoration.
+  // Startup observers may update metadata, but must never create, attach, move,
+  // show or dispose a terminal: doing so races VS Code's native restoration and
+  // can duplicate a terminal between the editor area and the panel.
 }
 
 // Regenerate + reload tmux.conf so a flipped terminalSessions.claudeNoFlicker
@@ -193,7 +186,7 @@ async function maybePromptInstallClaudeHook(
   setTimeout(async () => {
     const choice = await vscode.window.showInformationMessage(
       `Install AI agent hooks for ${names}? ` +
-      'Enables sidebar status (working/waiting/idle), context %, auto-resume after reboot, ' +
+      'Enables sidebar status (working/waiting/idle), context %, explicit restart/resume support, ' +
       'and a notification when the agent finishes.',
       'Install', 'Not now', "Don't ask again",
     );

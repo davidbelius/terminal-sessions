@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
 
-export type AutoRestoreMode = 'auto' | 'ask' | 'off';
 export type NativeNotifMode = 'auto' | 'always' | 'never';
 export type SidebarSortMode = 'custom' | 'mru' | 'created' | 'alphabetical';
 export type SidebarFilterMode = 'all' | 'running' | 'stopped';
@@ -14,8 +13,6 @@ export type WaitingAlertStyle = 'banner' | 'alert';
 export interface Config {
   tmuxPath: string;
   sessionPrefix: string;
-  autoRestore: AutoRestoreMode;
-  autoRestoreMaxAgeHours: number;
   pruneAfterDays: number;
   enableCostTracker: boolean;
   enableLongRunNotifications: boolean;
@@ -29,7 +26,6 @@ export interface Config {
   notifyOnClaudeWaiting: boolean;
   waitingAlertStyle: WaitingAlertStyle;
   claudeStopMinDurationSeconds: number;
-  autoResumeClaude: boolean;
   sidebarSortMode: SidebarSortMode;
   sidebarFilterMode: SidebarFilterMode;
   claudeSidebarDetails: ClaudeDetailsMode;
@@ -58,8 +54,6 @@ export function getConfig(): Config {
   return {
     tmuxPath: c.get('tmuxPath', ''),
     sessionPrefix: c.get('sessionPrefix', 'ts'),
-    autoRestore: c.get('autoRestore', 'ask') as AutoRestoreMode,
-    autoRestoreMaxAgeHours: c.get('autoRestoreMaxAgeHours', 72),
     pruneAfterDays: c.get('pruneAfterDays', 14),
     enableCostTracker: c.get('enableCostTracker', true),
     enableLongRunNotifications: c.get('enableLongRunNotifications', true),
@@ -76,7 +70,6 @@ export function getConfig(): Config {
       return v === 'alert' ? 'alert' : 'banner';
     })(),
     claudeStopMinDurationSeconds: c.get('claudeStopMinDurationSeconds', 15),
-    autoResumeClaude: c.get('autoResumeClaude', false),
     sidebarSortMode: sortMode,
     sidebarFilterMode: filterMode,
     claudeSidebarDetails: ((): ClaudeDetailsMode => {
@@ -156,7 +149,6 @@ export const COMMAND = {
   reloadTmuxConfig: 'terminalSessions.reloadTmuxConfig',
   setIcon: 'terminalSessions.setIcon',
   setColor: 'terminalSessions.setColor',
-  restoreFromIndex: 'terminalSessions.restoreFromIndex',
   testNotification: 'terminalSessions.testNotification',
   installClaudeHook: 'terminalSessions.installClaudeHook',
   uninstallClaudeHook: 'terminalSessions.uninstallClaudeHook',

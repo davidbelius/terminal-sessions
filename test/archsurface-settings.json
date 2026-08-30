@@ -1,0 +1,10 @@
+{
+  "terminalSessions.tmuxPath": "/home/vscode-patch-agent/terminal-sessions-native-first-test/bin/tmux-native-first",
+  "terminalSessions.sessionPrefix": "tsnative",
+  "terminalSessions.pruneAfterDays": 0,
+  "terminal.integrated.enablePersistentSessions": true,
+  "terminal.integrated.persistentSessionReviveProcess": "onExitAndWindowClose",
+  "security.workspace.trust.enabled": false,
+  "telemetry.telemetryLevel": "off",
+  "update.mode": "none"
+}

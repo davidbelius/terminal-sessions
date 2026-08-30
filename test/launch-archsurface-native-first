@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export HOME=/home/vscode-patch-agent/terminal-sessions-native-first-test/home
+export DISPLAY=:2
+export XAUTHORITY=/home/vscode-patch-agent/.Xauthority
+exec /opt/VSCode-linux-x64/code \
+  --user-data-dir=/home/vscode-patch-agent/terminal-sessions-native-first-test/user-data \
+  --extensions-dir=/home/vscode-patch-agent/terminal-sessions-native-first-test/extensions \
+  --remote-debugging-address=127.0.0.1 \
+  --remote-debugging-port=9361 \
+  --no-proxy-server \
+  --disable-updates \
+  /home/vscode-patch-agent/terminal-sessions-native-first-test/workspace

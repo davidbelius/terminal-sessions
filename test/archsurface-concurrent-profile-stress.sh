@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+port=${1:-19623}
+count=${CONCURRENT_PROFILE_COUNT:-8}
+base=${CONCURRENT_PROFILE_BASE:-$HOME/terminal-sessions-concurrent-profile-stress-$(date +%Y%m%d-%H%M%S)}
+binary=${VSCODE_BINARY:?Set VSCODE_BINARY to the packaged code-oss executable}
+vsix=${TERMINAL_SESSIONS_VSIX:?Set TERMINAL_SESSIONS_VSIX to the packaged extension}
+driver=${VSCODE_CDP_DRIVER:-$HOME/vscode-source-terminal-restore-test/cdp_driver.py}
+profile=$base/user-data
+extensions=$base/extensions
+workspace=$base/workspace
+test_home=$base/home
+prefix=concurrenttest
+
+mkdir -p "$profile/User" "$extensions" "$workspace" "$test_home" "$base/artifacts"
+printf '# concurrent profile allocation stress\n' >"$workspace/README.md"
+printf '%s\n' \
+  '{' \
+  '  "terminal.integrated.defaultProfile.linux": "Persistent Session",' \
+  '  "terminal.integrated.enablePersistentSessions": true,' \
+  '  "terminal.integrated.persistentSessionReviveProcess": "onExitAndWindowClose",' \
+  "  \"terminalSessions.sessionPrefix\": \"$prefix\"," \
+  '  "terminalSessions.pruneAfterDays": 0,' \
+  '  "security.workspace.trust.enabled": false,' \
+  '  "update.mode": "none"' \
+  '}' >"$profile/User/settings.json"
+
+HOME="$test_home" "$binary" --user-data-dir="$profile" --extensions-dir="$extensions" \
+  --install-extension "$vsix" --force
+
+launch() {
+  HOME="$test_home" nohup "$binary" --log=trace --disable-updates --no-proxy-server \
+    --user-data-dir="$profile" --extensions-dir="$extensions" \
+    --remote-debugging-address=127.0.0.1 --remote-debugging-port="$port" \
+    --new-window "$workspace" >"$base/artifacts/launch.log" 2>&1 </dev/null &
+  launch_pid=$!
+  for _ in $(seq 1 400); do
+    curl --max-time 1 -fsS "http://127.0.0.1:$port/json/version" >/dev/null 2>&1 && break
+    sleep .05
+  done
+  sleep 4
+}
+
+stop() {
+  ps -u "$(id -u)" -o pid=,args= | awk -v binary="$binary" '$2 == binary {print $1}' |
+    xargs -r kill -KILL 2>/dev/null || true
+  fuser -k "$port/tcp" >/dev/null 2>&1 || true
+}
+trap stop EXIT
+
+session_names() {
+  jq -r '[.workspaces[]?.sessions | keys[]] | sort | .[]' \
+    "$test_home/.terminal-sessions/index.json"
+}
+
+assert_distinct() {
+  local phase=$1 indexed live duplicates
+  indexed=$(session_names | wc -l)
+  live=$(HOME="$test_home" tmux list-sessions -F '#{session_name}' 2>/dev/null |
+    grep -c "^$prefix-" || true)
+  duplicates=$(session_names | sort | uniq -d)
+  printf '%s indexed=%s live=%s\n' "$phase" "$indexed" "$live" |
+    tee -a "$base/artifacts/results.log"
+  [[ -z "$duplicates" && "$indexed" -eq "$count" && "$live" -eq "$count" ]] || {
+    printf 'FAIL: expected %s distinct indexed/live sessions; duplicates=%s\n' \
+      "$count" "${duplicates:-none}" | tee -a "$base/artifacts/results.log"
+    HOME="$test_home" tmux list-sessions -F \
+      'name=#{session_name} clients=#{session_attached}' >"$base/artifacts/tmux.txt" 2>&1 || true
+    exit 1
+  }
+}
+
+stop
+launch
+for _ in $(seq 1 "$count"); do
+  "$driver" --port "$port" shortcut 'ctrl+shift+`'
+done
+for _ in $(seq 1 100); do
+  [[ -f "$test_home/.terminal-sessions/index.json" ]] &&
+    [[ $(session_names | wc -l) -eq "$count" ]] && break
+  sleep .1
+done
+assert_distinct before-hard-restart
+
+stop
+launch
+sleep 3
+assert_distinct after-hard-restart
+printf 'PASS: concurrent profile creation retained %s distinct sessions\n' "$count" |
+  tee -a "$base/artifacts/results.log"
+printf 'artifacts=%s\n' "$base"

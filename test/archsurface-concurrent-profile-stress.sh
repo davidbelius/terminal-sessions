@@ -13,6 +13,9 @@ workspace=$base/workspace
 test_home=$base/home
 prefix=concurrenttest
 
+export DISPLAY=${DISPLAY:-:2}
+export XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}
+
 mkdir -p "$profile/User" "$extensions" "$workspace" "$test_home" "$base/artifacts"
 printf '# concurrent profile allocation stress\n' >"$workspace/README.md"
 printf '%s\n' \
@@ -35,15 +38,25 @@ launch() {
     --remote-debugging-address=127.0.0.1 --remote-debugging-port="$port" \
     --new-window "$workspace" >"$base/artifacts/launch.log" 2>&1 </dev/null &
   launch_pid=$!
+  local ready=false
   for _ in $(seq 1 400); do
-    curl --max-time 1 -fsS "http://127.0.0.1:$port/json/version" >/dev/null 2>&1 && break
+    if curl --max-time 1 -fsS "http://127.0.0.1:$port/json/version" >/dev/null 2>&1; then
+      ready=true
+      break
+    fi
     sleep .05
   done
+  [[ $ready == true ]] || {
+    printf 'FAIL: VS Code did not expose DevTools port %s\n' "$port" |
+      tee -a "$base/artifacts/results.log"
+    return 1
+  }
   sleep 4
 }
 
 stop() {
-  ps -u "$(id -u)" -o pid=,args= | awk -v binary="$binary" '$2 == binary {print $1}' |
+  ps -u "$(id -u)" -o pid=,args= | awk -v profile="$profile" \
+    'index($0, "--user-data-dir=" profile) {print $1}' |
     xargs -r kill -KILL 2>/dev/null || true
   fuser -k "$port/tcp" >/dev/null 2>&1 || true
 }

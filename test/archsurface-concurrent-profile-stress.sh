@@ -72,6 +72,11 @@ session_names() {
     "$test_home/.terminal-sessions/index.json"
 }
 
+live_count() {
+  tmux list-sessions -F '#{session_name}' 2>/dev/null |
+    grep -c "^$prefix-" || true
+}
+
 run_concurrent_command() {
   local title='Stress: Create Concurrent Default Terminals'
   local opened=false
@@ -103,8 +108,7 @@ run_concurrent_command() {
 assert_distinct() {
   local phase=$1 indexed live duplicates
   indexed=$(session_names | wc -l)
-  live=$(HOME="$test_home" tmux list-sessions -F '#{session_name}' 2>/dev/null |
-    grep -c "^$prefix-" || true)
+  live=$(live_count)
   duplicates=$(session_names | sort | uniq -d)
   printf '%s indexed=%s live=%s\n' "$phase" "$indexed" "$live" |
     tee -a "$base/artifacts/results.log"
@@ -122,7 +126,8 @@ launch
 run_concurrent_command
 for _ in $(seq 1 100); do
   [[ -f "$test_home/.terminal-sessions/index.json" ]] &&
-    [[ $(session_names | wc -l) -eq "$count" ]] && break
+    [[ $(session_names | wc -l) -eq "$count" ]] &&
+    [[ $(live_count) -eq "$count" ]] && break
   sleep .1
 done
 assert_distinct before-hard-restart

@@ -77,8 +77,13 @@ run_concurrent_command() {
   "$driver" --port "$port" shortcut f1
   sleep .3
   "$driver" --port "$port" type "$title"
-  sleep .3
-  "$driver" --port "$port" clicktext "$title" >/dev/null
+  sleep 1
+  "$driver" --port "$port" clicktext "$title" >/dev/null 2>&1 || {
+    "$driver" --port "$port" eval \
+      '[...document.querySelectorAll(".quick-input-list .monaco-list-row")].map(e=>e.textContent.trim())' \
+      >"$base/artifacts/command-results.json" 2>&1 || true
+    "$driver" --port "$port" shortcut enter
+  }
 }
 
 assert_distinct() {

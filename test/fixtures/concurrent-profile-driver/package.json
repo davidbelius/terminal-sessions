@@ -1,0 +1,15 @@
+{
+  "name": "terminal-sessions-concurrent-profile-driver",
+  "displayName": "Terminal Sessions Concurrent Profile Driver",
+  "version": "0.0.1",
+  "publisher": "test-local",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onCommand:terminalSessionsTest.createConcurrent"],
+  "contributes": {
+    "commands": [{
+      "command": "terminalSessionsTest.createConcurrent",
+      "title": "Stress: Create Concurrent Default Terminals"
+    }]
+  }
+}

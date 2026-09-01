@@ -6,6 +6,7 @@ count=${CONCURRENT_PROFILE_COUNT:-8}
 base=${CONCURRENT_PROFILE_BASE:-$HOME/terminal-sessions-concurrent-profile-stress-$(date +%Y%m%d-%H%M%S)}
 binary=${VSCODE_BINARY:?Set VSCODE_BINARY to the packaged code-oss executable}
 vsix=${TERMINAL_SESSIONS_VSIX:?Set TERMINAL_SESSIONS_VSIX to the packaged extension}
+driver_vsix=${CONCURRENT_DRIVER_VSIX:?Set CONCURRENT_DRIVER_VSIX to the packaged test driver}
 driver=${VSCODE_CDP_DRIVER:-$HOME/vscode-source-terminal-restore-test/cdp_driver.py}
 profile=$base/user-data
 extensions=$base/extensions
@@ -15,6 +16,7 @@ prefix=concurrenttest
 
 export DISPLAY=${DISPLAY:-:2}
 export XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}
+export TERMINAL_SESSIONS_TEST_COUNT=$count
 
 mkdir -p "$profile/User" "$extensions" "$workspace" "$test_home" "$base/artifacts"
 printf '# concurrent profile allocation stress\n' >"$workspace/README.md"
@@ -31,6 +33,8 @@ printf '%s\n' \
 
 HOME="$test_home" "$binary" --user-data-dir="$profile" --extensions-dir="$extensions" \
   --install-extension "$vsix" --force
+HOME="$test_home" "$binary" --user-data-dir="$profile" --extensions-dir="$extensions" \
+  --install-extension "$driver_vsix" --force
 
 launch() {
   HOME="$test_home" nohup "$binary" --log=trace --disable-updates --no-proxy-server \
@@ -63,8 +67,17 @@ stop() {
 trap stop EXIT
 
 session_names() {
+  [[ -f "$test_home/.terminal-sessions/index.json" ]] || return 0
   jq -r '[.workspaces[]?.sessions | keys[]] | sort | .[]' \
     "$test_home/.terminal-sessions/index.json"
+}
+
+run_concurrent_command() {
+  "$driver" --port "$port" shortcut f1
+  sleep .3
+  "$driver" --port "$port" type 'Stress: Create Concurrent Default Terminals'
+  sleep .3
+  "$driver" --port "$port" shortcut enter
 }
 
 assert_distinct() {
@@ -86,9 +99,7 @@ assert_distinct() {
 
 stop
 launch
-for _ in $(seq 1 "$count"); do
-  "$driver" --port "$port" shortcut 'ctrl+shift+`'
-done
+run_concurrent_command
 for _ in $(seq 1 100); do
   [[ -f "$test_home/.terminal-sessions/index.json" ]] &&
     [[ $(session_names | wc -l) -eq "$count" ]] && break

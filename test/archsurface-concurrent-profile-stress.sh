@@ -74,8 +74,22 @@ session_names() {
 
 run_concurrent_command() {
   local title='Stress: Create Concurrent Default Terminals'
-  "$driver" --port "$port" shortcut f1
-  sleep .3
+  local opened=false
+  "$driver" --port "$port" shortcut escape >/dev/null 2>&1 || true
+  for _ in 1 2 3; do
+    "$driver" --port "$port" shortcut f1
+    sleep .3
+    if "$driver" --port "$port" eval \
+      '!!document.querySelector(".quick-input-widget")?.offsetParent' 2>/dev/null |
+      grep -q '"value": true'; then
+      opened=true
+      break
+    fi
+  done
+  [[ $opened == true ]] || {
+    printf 'FAIL: command palette did not open\n' | tee -a "$base/artifacts/results.log"
+    return 1
+  }
   "$driver" --port "$port" type "$title"
   sleep 1
   "$driver" --port "$port" clicktext "$title" >/dev/null 2>&1 || {

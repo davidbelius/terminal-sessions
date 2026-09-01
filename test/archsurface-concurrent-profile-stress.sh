@@ -73,11 +73,12 @@ session_names() {
 }
 
 run_concurrent_command() {
+  local title='Stress: Create Concurrent Default Terminals'
   "$driver" --port "$port" shortcut f1
   sleep .3
-  "$driver" --port "$port" type 'Stress: Create Concurrent Default Terminals'
+  "$driver" --port "$port" type "$title"
   sleep .3
-  "$driver" --port "$port" shortcut enter
+  "$driver" --port "$port" clicktext "$title" >/dev/null
 }
 
 assert_distinct() {

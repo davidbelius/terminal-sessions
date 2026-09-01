@@ -75,3 +75,13 @@ test('concurrent persistent-profile requests allocate distinct tmux sessions', a
     Module._load = originalLoad;
   }
 });
+
+test('a rejected allocation does not block later profile requests', async () => {
+  const { AsyncQueue } = require('../out/async-queue');
+  const queue = new AsyncQueue();
+
+  await assert.rejects(queue.run(async () => {
+    throw new Error('expected allocation failure');
+  }));
+  assert.equal(await queue.run(async () => 'next allocation'), 'next allocation');
+});

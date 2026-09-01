@@ -5,6 +5,9 @@ import * as tmux from './tmux';
 import { currentWorkspace, sessionName, parseSessionName } from './workspace-id';
 import { SessionIndex } from './session-manager';
 import { SessionLabel } from './types';
+import { AsyncQueue } from './async-queue';
+
+const profileAllocationQueue = new AsyncQueue();
 
 function iconFromMeta(meta: SessionLabel | undefined): vscode.ThemeIcon {
   const id = meta?.icon || 'terminal-bash';
@@ -26,6 +29,7 @@ function displayName(label: string | undefined, folder: string, tabId: number): 
 export function registerPersistentProfile(index: SessionIndex): vscode.Disposable {
   return vscode.window.registerTerminalProfileProvider(PROFILE_ID, {
     async provideTerminalProfile() {
+      return profileAllocationQueue.run(async () => {
       const cfg = getConfig();
       const tmuxPath = await tmux.detectTmuxPath(cfg.tmuxPath);
       if (!tmuxPath) {
@@ -66,6 +70,7 @@ export function registerPersistentProfile(index: SessionIndex): vscode.Disposabl
         shellArgs: tmux.buildAttachOrCreateArgs(name, ws.path),
         iconPath: iconFromMeta(meta),
         color: colorFromMeta(meta),
+      });
       });
     },
   });

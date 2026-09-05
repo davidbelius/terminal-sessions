@@ -1796,7 +1796,7 @@ async function cmdReloadTmuxConfig(): Promise<void> {
 
 // ── Session lifecycle commands ───────────────────────────────────────────
 
-async function cmdNewPersistent(index: SessionIndex, targetUri?: vscode.Uri): Promise<void> {
+export async function cmdNewPersistent(index: SessionIndex, targetUri?: vscode.Uri): Promise<void> {
   const tmuxPath = await requireTmux();
   if (!tmuxPath) return;
   const cfg = getConfig();

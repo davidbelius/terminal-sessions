@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { SessionIndex } from './session-manager';
 import { registerPersistentProfile } from './profile-provider';
-import { registerCommands, syncActiveTerminalLockedContext, syncSpecialFolderContexts } from './commands';
+import { cmdNewPersistent, registerCommands, syncActiveTerminalLockedContext, syncSpecialFolderContexts } from './commands';
 import { registerSidebar, refreshSidebar, revealSessionInSidebar } from './sidebar/tree-provider';
 import { StatusBar } from './status-bar';
 import { TerminalTracker } from './terminal-tracker';
@@ -11,7 +11,7 @@ import { AgentRegistry } from './agents/registry';
 import { ClaudeSearchIndex } from './claude-search';
 import { resolveTmuxNameForTerminalLive } from './profile-provider';
 import { parseSessionName } from './workspace-id';
-import { getConfig } from './config';
+import { COMMAND, getConfig } from './config';
 import { registerRevealPath } from './reveal-path';
 import { registerTerminalLinks } from './terminal-links';
 import { registerClipboardBridge } from './clipboard-bridge';
@@ -27,6 +27,10 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   {
     const profileOnlyIndex = new SessionIndex();
     ctx.subscriptions.push(registerPersistentProfile(profileOnlyIndex));
+    ctx.subscriptions.push(vscode.commands.registerCommand(
+      COMMAND.newPersistent,
+      () => cmdNewPersistent(profileOnlyIndex),
+    ));
     return;
   }
 

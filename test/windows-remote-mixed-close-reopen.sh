@@ -20,6 +20,10 @@ set -euo pipefail
 : "${VSCODE_EXTERNAL_KILL:?Set the Windows GUI stop hook}"
 : "${VSCODE_EXTERNAL_PUSH_SETTINGS:?Set the Windows settings hook}"
 
+# Do not inherit a VSCODE_CDP_DRIVER value retained in a long-lived tmux
+# server's global environment.  That can point into a deleted earlier test
+# profile and make a connected GUI look permanently unavailable.
+export VSCODE_CDP_DRIVER=${TERMINAL_SESSIONS_CDP_DRIVER:-"$(dirname "$TERMINAL_SESSIONS_GUI_HARNESS")/cdp_driver.py"}
 export VSCODE_TS_TEST_MODE=exact-gui-workflow
 export VSCODE_RESTART_MODE=graceful
 export VSCODE_SKIP_CLIENT_SETUP=${VSCODE_SKIP_CLIENT_SETUP:-true}

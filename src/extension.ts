@@ -20,6 +20,16 @@ import { registerClipboardBridge } from './clipboard-bridge';
 // session starts. No need to pre-seed from the extension bundle.
 
 export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
+  // DIAGNOSIS ONLY: reduce activation to the one capability required to create
+  // tmux-backed terminals. If the mixed close/reopen failure remains, startup
+  // observers are not the cause; if it disappears, add observers back in
+  // groups to locate the interfering component.
+  {
+    const profileOnlyIndex = new SessionIndex();
+    ctx.subscriptions.push(registerPersistentProfile(profileOnlyIndex));
+    return;
+  }
+
   // Bake the user's NO_FLICKER preference into tmux.conf generation up front,
   // before any session (and thus ensureConf) can write the file.
   const tmuxMod = await import('./tmux');

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { SessionIndex } from './session-manager';
-import { registerPersistentProfile } from './profile-provider';
+import { markTerminalForNativeRevival, registerPersistentProfile } from './profile-provider';
 import { registerCommands, syncActiveTerminalLockedContext, syncSpecialFolderContexts } from './commands';
 import { registerSidebar, refreshSidebar, revealSessionInSidebar } from './sidebar/tree-provider';
 import { StatusBar } from './status-bar';
@@ -41,6 +41,10 @@ export async function activate(ctx: vscode.ExtensionContext): Promise<void> {
   void searchIndex.load().then(() => searchIndex.refresh());
 
   ctx.subscriptions.push(registerPersistentProfile(index));
+  // The extension owns tmux wiring at original creation; VS Code owns every
+  // later restoration decision. Mark only our newly opened profile terminals
+  // as intentionally persistent without creating, moving or attaching one.
+  ctx.subscriptions.push(vscode.window.onDidOpenTerminal(t => markTerminalForNativeRevival(t)));
   registerCommands(ctx, index, claudeTracker, searchIndex, registry);
   // Seed the tab-menu Kill ↔ locked-hint gate for whatever terminal is active
   // at startup (the key is falsy/Kill-shown until the first terminal switch).

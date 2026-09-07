@@ -112,6 +112,20 @@ export function sessionNameForTerminal(t: vscode.Terminal): string | undefined {
 }
 
 /**
+ * Opt a terminal created by our tmux profile into VS Code's native persistent
+ * process path. VS Code deliberately treats an untouched ordinary terminal as
+ * eligible for seamless relaunch; that is the right default for a shell, but
+ * not for this extension's tmux-backed session. An empty non-executing input is
+ * invisible to the user and shell, while marking this one terminal as having
+ * interacted with so its live tmux client is represented in persistent state.
+ */
+export function markTerminalForNativeRevival(terminal: vscode.Terminal): void {
+  const session = sessionNameForTerminal(terminal);
+  if (!session || !session.startsWith(`${getConfig().sessionPrefix}-`)) return;
+  terminal.sendText('', false);
+}
+
+/**
  * Locate the VS Code terminal currently bound to a tmux session.
  * Two-stage match:
  *  1. shellArgs contain the tmux name after `-s` / `-t` (primary, exact)
